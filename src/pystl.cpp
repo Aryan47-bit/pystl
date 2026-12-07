@@ -196,6 +196,14 @@ public:
         });
         return finalMin;
     }
+
+    void from_numpy(nb::ndarray<nb::numpy, const int, nb::c_contig> arr) {
+    size_t sz = arr.size();
+    vec.resize(sz);
+    gilDrop(sz, [&]() {
+        std::memcpy(vec.data(), arr.data(), sz * sizeof(int));
+    });
+}
 };
 
 class Map {
@@ -228,7 +236,28 @@ public:
     size_t size() const { return map.size(); }
     bool isEmpty() const { return map.empty(); }
     void clear() { map.clear(); }
+        
+    nb::ndarray<nb::numpy, int, nb::shape<-1>> lower_bound_batch(
+        nb::ndarray<nb::numpy, const int, nb::c_contig> queries,
+        int not_found = -1) 
+    {
+        long long sz = static_cast<long long>(queries.size());
+        const int* q_ptr = queries.data();
+        int* out = new int[sz];
 
+    gilDrop(sz, [&]() {
+        #pragma omp parallel for if(sz >= 10000)
+        for (long long i = 0; i < sz; i++) {
+            auto it = map.lower_bound(q_ptr[i]);
+            out[i] = (it != map.end()) ? it->first : not_found;
+        }
+    });
+
+    nb::capsule deleter(out, [](void *p) noexcept {
+        delete[] static_cast<int*>(p);
+    });
+    return nb::ndarray<nb::numpy, int, nb::shape<-1>>(out, { (size_t)sz }, deleter);
+}
     void bulk_update(nb::ndarray<nb::numpy, int, nb::ro> keys, 
                      nb::ndarray<nb::numpy, int, nb::ro> vals) {
         
@@ -298,6 +327,28 @@ public:
     void set(int key, int val) { 
         umap[key] = val; 
     }
+ 
+    nb::ndarray<nb::numpy, int, nb::shape<-1>> bulk_get(
+        nb::ndarray<nb::numpy, const int, nb::c_contig> keys,
+        int default_val = -1) 
+    {
+        long long sz = static_cast<long long>(keys.size());
+        const int* k_ptr = keys.data();
+        int* out = new int[sz];
+
+    gilDrop(sz, [&]() {
+        #pragma omp parallel for if(sz >= 100000)
+        for (long long i = 0; i < sz; i++) {
+            auto it = umap.find(k_ptr[i]);
+            out[i] = (it != umap.end()) ? it->second : default_val;
+        }
+    });
+
+    nb::capsule deleter(out, [](void *p) noexcept {
+        delete[] static_cast<int*>(p);
+    });
+    return nb::ndarray<nb::numpy, int, nb::shape<-1>>(out, { (size_t)sz }, deleter);
+}   
 
     int get(int key) {
         auto it = umap.find(key);
@@ -410,6 +461,7 @@ NB_MODULE(pystl, m) {
         .def("add_scalar", &Vector::add_scalar)
         .def("sort", &Vector::sort)
         .def("sum", &Vector::sum)
+        .def("from_numpy", &Vector::from_numpy)
         .def("fill", &Vector::fill, nb::arg("val") = 0)
         .def("max", &Vector::max)
         .def("min", &Vector::min)
@@ -420,6 +472,7 @@ NB_MODULE(pystl, m) {
                 nb::handle() 
             );
         }); 
+        
 
     nb::class_<Map>(m, "map")
         .def(nb::init<>())
@@ -438,6 +491,7 @@ NB_MODULE(pystl, m) {
         .def("lower_bound", &Map::lower_bound)
         .def("upper_bound", &Map::upper_bound)
         .def("keys_array", &Map::keys_array) 
+        .def("lower_bound_batch", &Map::lower_bound_batch, nb::arg("queries"), nb::arg("not_found") = -1)
         .def("keys", [m](Map &self) {
             return nb::make_key_iterator(m, "key_iterator", 
                                          self.get_map().begin(), self.get_map().end());
@@ -466,6 +520,7 @@ NB_MODULE(pystl, m) {
         .def("clear", &UnorderedMap::clear)
         .def("reserve", &UnorderedMap::reserve)
         .def("bulk_update", &UnorderedMap::bulk_update)
+        .def("bulk_get", &UnorderedMap::bulk_get, nb::arg("keys"), nb::arg("default_val") = -1)
         .def("keys_array", &UnorderedMap::keys_array)
         .def("keys", [m](UnorderedMap &self) {
             return nb::make_key_iterator(m, "umap_key_iterator", 
