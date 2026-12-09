@@ -1,16 +1,25 @@
-cmake_minimum_required(VERSION 3.15)
+cmake_minimum_required(VERSION 3.15...3.27)
 project(pystl LANGUAGES CXX)
+
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-find_package(Python 3.8 COMPONENTS Interpreter Development.Module REQUIRED)
+
+find_package(Python 3.10 REQUIRED COMPONENTS Interpreter Development.Module)
 find_package(nanobind CONFIG REQUIRED)
-find_package(OpenMP REQUIRED)
-nanobind_add_module(_pystl src/pystl.cpp)
-set_target_properties(_pystl PROPERTIES OUTPUT_NAME "pystl")
-if(MSVC)
-    target_compile_options(_pystl PRIVATE /O2 /arch:AVX2 /openmp)
-else()
-    target_compile_options(_pystl PRIVATE -O3 -march=native -fopenmp)
+
+nanobind_add_module(pystl NB_STATIC src/pystl.cpp)
+
+target_include_directories(pystl PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+
+find_package(OpenMP)
+if(OpenMP_CXX_FOUND)
+    target_link_libraries(pystl PRIVATE OpenMP::OpenMP_CXX)
 endif()
-target_link_libraries(_pystl PRIVATE OpenMP::OpenMP_CXX)
-install(TARGETS _pystl DESTINATION .)
+
+if(MSVC)
+    target_compile_options(pystl PRIVATE /O2)
+else()
+    target_compile_options(pystl PRIVATE -O3)
+endif()
+
+install(TARGETS pystl LIBRARY DESTINATION .)
