@@ -1,5 +1,9 @@
 # pystl
 
+[![PyPI version](https://img.shields.io/pypi/v/pystl-cpp.svg)](https://pypi.org/project/pystl-cpp/)
+[![Python versions](https://img.shields.io/pypi/pyversions/pystl-cpp.svg)](https://pypi.org/project/pystl-cpp/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
 High-performance C++17 STL and flat hash containers for Python, built with **nanobind**, **OpenMP**, and zero-copy **NumPy** interop. Published on PyPI as **`pystl-cpp`** (`import pystl`).
 
 `pystl` reduces `PyObject*` memory overhead and Python-to-C++ FFI loop costs by storing contiguous 32-bit primitives (`int32`) in C++ memory and exposing batch, multi-threaded operations directly over NumPy buffers.
