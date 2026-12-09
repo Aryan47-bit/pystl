@@ -1,10 +1,45 @@
 [build-system]
-requires = ["scikit-build-core>=0.4.3", "nanobind"]
+requires = ["scikit-build-core>=0.10", "nanobind>=2.0"]
 build-backend = "scikit_build_core.build"
 
 [project]
-name = "pystl"
-version = "0.1.2"
-description = "Implementation of C++'s STL library into Python as a packaged module with the same high performance as native C++"
+name = "pystl-cpp"
+version = "0.1.0"
+description = "High-performance C++ STL and flat hash containers for Python"
 readme = "README.md"
-requires-python = ">=3.8"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Aryan Singh" }]
+keywords = ["cpp", "stl", "nanobind", "data-structures", "performance", "numpy"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: C++",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Operating System :: OS Independent",
+]
+dependencies = ["numpy>=1.24"]
+
+[project.urls]
+Homepage = "https://github.com/Aryan47-bit/pystl"
+Repository = "https://github.com/Aryan47-bit/pystl"
+
+[tool.scikit-build]
+cmake.version = ">=3.15"
+cmake.build-type = "Release"
+wheel.packages = []
+sdist.include = ["src/pystl.cpp", "src/robin_hood.h", "CMakeLists.txt"]
+
+[tool.cibuildwheel]
+build = "cp310-* cp311-* cp312-* cp313-* cp314-*"
+skip = "*-win32 *-manylinux_i686 *-musllinux_*"
+test-imports = ["pystl"]
+
+[tool.cibuildwheel.macos]
+before-all = "brew install libomp"
+environment = { OpenMP_ROOT = "/opt/homebrew/opt/libomp" }

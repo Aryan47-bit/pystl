@@ -1,0 +1,34 @@
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Build & packaging artifacts
+build/
+dist/
+wheelhouse/
+_skbuild/
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+*.cmake
+!CMakeLists.txt
+
+# Compiled C++ extensions
+*.so
+*.pyd
+*.dylib
+*.dll
+*.exp
+*.lib
+*.obj
+
+# IDEs & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
