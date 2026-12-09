@@ -46,4 +46,4 @@ manylinux-aarch64-image = "manylinux_2_28"
 
 [tool.cibuildwheel.macos]
 before-all = "brew install libomp"
-environment = { OpenMP_ROOT = "/opt/homebrew/opt/libomp", DYLD_LIBRARY_PATH = "/opt/homebrew/opt/libomp/lib", LDFLAGS = "-Wl,-rpath,/opt/homebrew/opt/libomp/lib", MACOSX_DEPLOYMENT_TARGET = "14.0" }
+environment = { OpenMP_ROOT = "/opt/homebrew/opt/libomp", DYLD_LIBRARY_PATH = "/opt/homebrew/opt/libomp/lib", LDFLAGS = "-Wl,-rpath,/opt/homebrew/opt/libomp/lib" }
