@@ -4,7 +4,7 @@ build-backend = "scikit_build_core.build"
 
 [project]
 name = "pystl-cpp"
-version = "0.1.0"
+version = "0.1.1"
 description = "High-performance C++ STL and flat hash containers for Python"
 readme = "README.md"
 license = { text = "MIT" }
@@ -23,7 +23,10 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
     "Operating System :: OS Independent",
 ]
-dependencies = ["numpy>=1.24"]
+dependencies = []
+
+[project.optional-dependencies]
+numpy = ["numpy>=1.24"]
 
 [project.urls]
 Homepage = "https://github.com/Aryan47-bit/pystl"
@@ -38,7 +41,8 @@ sdist.include = ["src/pystl.cpp", "src/robin_hood.h", "CMakeLists.txt"]
 [tool.cibuildwheel]
 build = "cp310-* cp311-* cp312-* cp313-* cp314-*"
 skip = "*-win32 *-manylinux_i686 *-musllinux_*"
-test-command = 'python -c "import pystl"'
+test-requires = ["numpy"]
+test-command = 'python -c "import array, numpy, pystl"'
 
 [tool.cibuildwheel.linux]
 manylinux-x86_64-image = "manylinux_2_28"

@@ -52,9 +52,50 @@ def make_pystl_umap(keys, vals, np_keys=None, np_vals=None):
     return u
 
 
-# ============================================================
-# HELPERS: Timing + Subprocess-Isolated OS Memory (RSS)
-# ============================================================
+def verify_api():
+    v = pystl.vector()
+    for x in (10, 20, 30):
+        v.append(x)
+
+    assert len(v) == 3
+    assert v[0] == 10 and v[-1] == 30
+    v[-1] = 99
+    assert 99 in v and 30 not in v
+    del v[0]
+    assert len(v) == 2 and v[0] == 20
+    v.shrink_to_fit()
+
+    view = v.to_numpy()
+    assert np.array_equal(view, np.array([20, 99], dtype=np.int32))
+    for op in (
+        lambda: v.append(40),
+        lambda: v.resize(5),
+        lambda: v.reserve(10),
+        lambda: v.shrink_to_fit(),
+        lambda: v.from_numpy(np.array([1, 2], dtype=np.int32)),
+        lambda: v.__delitem__(0),
+    ):
+        try:
+            op()
+            raise AssertionError("Expected RuntimeError while zero-copy view is active")
+        except RuntimeError:
+            pass
+
+    del view
+    gc.collect()
+    v.append(40)
+    v.shrink_to_fit()
+    assert len(v) == 3 and v[-1] == 40
+
+    for container in (pystl.map(), pystl.unordered_map()):
+        container[10] = 100
+        container[20] = 200
+        assert len(container) == 2
+        assert 10 in container and container[10] == 100
+        del container[10]
+        assert len(container) == 1 and 10 not in container
+
+
 def bench_ms(fn, runs=5, warmup=1):
     for _ in range(warmup):
         fn()
@@ -104,10 +145,8 @@ def _mem_worker(kind, n):
     print(f"{max(0.0, (rss_after - rss_before) / (1024 * 1024)):.2f}")
 
 
-# ============================================================
-# BENCHMARK SUITE
-# ============================================================
 def run_all():
+    verify_api()
     rng = random.Random(42)
     rows = []
 
@@ -137,7 +176,7 @@ def run_all():
         )
     record(
         "vector vs list",
-        f"Peak RAM ({N_VEC:,} ints)",
+        f"Peak Container RAM ({N_VEC:,} ints)*",
         measure_rss_mb("py_list", N_VEC),
         measure_rss_mb("pystl_vector", N_VEC),
         unit="MB",
@@ -240,6 +279,11 @@ def run_all():
     print("| :--- | :--- | ---: | ---: | ---: |")
     for r in rows:
         print(f"| {r[0]} | {r[1]} | {r[2]} | {r[3]} | **{r[4]}** |")
+    print(
+        "\n*\\*Measures container RSS delta (`psutil`) after `keys = list(range(N))` is pre-allocated: "
+        "`list` reflects only its 8-byte pointer array (`~7.63 MB`), excluding `~28 MB` of `PyLongObject` instances (`~36 MB` total), "
+        "whereas `pystl.vector` stores unboxed 32-bit integers contiguously at 4 bytes/element.*"
+    )
 
 
 if __name__ == "__main__":
