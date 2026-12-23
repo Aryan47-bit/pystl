@@ -1,8 +1,12 @@
 # pystl
 
-**High-performance C++17 STL & flat hash containers for Python — powered by `nanobind`, OpenMP, and zero-copy Buffer Protocol interop.**
+[![PyPI version](https://img.shields.io/pypi/v/pystl-cpp.svg)](https://pypi.org/project/pystl-cpp/)
+[![Python versions](https://img.shields.io/pypi/pyversions/pystl-cpp.svg)](https://pypi.org/project/pystl-cpp/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-`pystl` eliminates `PyObject*` boxing overhead and Python-to-C++ FFI loop bottlenecks by storing unboxed, contiguous 32-bit integers (`int32`) in native C++ memory and executing multi-threaded batch operations directly over contiguous buffers—with **zero mandatory runtime dependencies**.
+**High-performance C++17 STL and flat hash containers for Python — powered by `nanobind`, OpenMP, and zero-copy Buffer Protocol / NumPy interop.** Published on PyPI as **`pystl-cpp`** (`import pystl`).
+
+`pystl` reduces `PyObject*` boxing overhead and Python-to-C++ FFI loop bottlenecks by storing unboxed, contiguous 32-bit integers (`int32`) in native C++ memory and executing multi-threaded batch operations directly over contiguous buffers—with **zero mandatory runtime dependencies**.
 
 ---
 
@@ -35,7 +39,7 @@ Pre-built binary wheels are available on PyPI for **Windows (`x86_64`)**, **Linu
 Required only when developing locally or targeting an unsupported platform (needs a C++17 compiler with OpenMP support, CMake $\ge$ 3.15, and Python $\ge$ 3.10):
 
 ```bash
-git clone https://github.com/Aryan47-bit/pystl.git
+git clone [https://github.com/Aryan47-bit/pystl.git](https://github.com/Aryan47-bit/pystl.git)
 cd pystl
 pip install . --no-cache-dir
 ```
@@ -116,7 +120,7 @@ results = umap.bulk_get(np.array([10, 30, 99], dtype=np.int32), default_val=-1)
 ## Design Trade-offs & Safety Guarantees
 
 - **Batch Over Scalar Loops (`0.42x`–`0.47x` on Python `for`-loops):** Crossing the Python-to-C++ FFI boundary inside a Python loop (`100k` single-key lookups at `~12.5 ms` vs `~5.2–5.9 ms` for native `dict`) incurs `PyObject*` boxing/unboxing on every step. Always prefer batch methods (`bulk_get`, `bulk_update`, `lower_bound_batch`, `from_numpy`) to amortize FFI overhead into a single call (`0.38 ms`, **14.24x** faster).
-- **Active-View Memory Guardrail (`to_memoryview()` / `to_numpy()`):** Both `to_memoryview()` and `to_numpy()` return direct, zero-copy views over the underlying `std::vector` buffer. To guarantee memory safety and prevent dangling pointers, `pystl.vector` tracks active views via an atomic reference counter and raises a `RuntimeError` if any reallocating or size-changing operation (`append`, `resize`, `reserve`, `shrink_to_fit`, `from_numpy`, `del vec[i]`) is called while a view is still alive (`mv.release()` or `del view` unlocks the vector).
+- **Active-View Memory Guardrail (`to_memoryview()` / `to_numpy()`):** Both `to_memoryview()` and `to_numpy()` return direct, zero-copy views over the underlying `std::vector` buffer. To ensure memory safety and prevent dangling pointers, `pystl.vector` tracks active views via an atomic reference counter and raises a `RuntimeError` if any reallocating or size-changing operation (`append`, `resize`, `reserve`, `shrink_to_fit`, `from_numpy`, `del vec[i]`) is called while a view is still alive (`mv.release()` or `del view` unlocks the vector).
 - **Fixed `int32` Primitive Domain:** Containers currently store signed 32-bit C++ `int` (`int32`) values rather than `int64`, `float64`, or arbitrary Python objects. Values outside $[-2^{31}, 2^{31}-1]$ will overflow, and input buffers must be contiguous 32-bit signed integers (`array.array('i')`, `memoryview`, or `dtype=np.int32`).
 - **Node Allocation in `pystl.map`:** Because `pystl.map` wraps `std::map` (a node-based Red-Black tree), each entry allocates a separate heap node with tree pointers. While `lower_bound_batch` and `keys_array` substantially outperform `bisect` and `sorted(dict.keys())`, node pointers have lower cache locality than flat B-trees.
 
